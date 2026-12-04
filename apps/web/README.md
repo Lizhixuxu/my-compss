@@ -28,6 +28,8 @@ pnpm dev -F web
 
 ## 工程边界
 
+992 明细入口为 `/usage/{tenantId}/{applicationId}/{recordId}`，数据由当前会话经 BFF 获取。跨服务 URL 必须是受信 HTTPS。两个方向的令牌与 Web 委托密钥单独注入（见根 .env.example）。轮换时接收端先配置对应的 PREVIOUS 令牌，再切换发送端，随后移除旧令牌。本期不提供应用授权在线编辑或凭证签发。仅在独立 PostgreSQL 测试库使用验收夹具。
+
 [服务端模块](src/server/README.md) 按 identity/access/audit/notifications 划分，运行时 SQL 和连接使用 `server-only`。受保护页面通过 Next App Router 局部导航，共享布局保留侧栏与顶部框架；搜索、分页、空间切换及保存后刷新保持 SPA 交互。首次进入与每次切页均校验当前权限后显示内容；断线、身份变化、超时立即清屏，恢复时重新加载文档。业务写入、审计与通知共用一个事务，普通查询使用可重复读快照，审计导出提交记录后才返回 CSV。
 
 `GET /healthz` 检查进程，`GET /readyz` 检查配置及 Web 迁移版本；`/api/web/v1/*` 是严格校验的本地业务 API，响应 `private, no-store`。Web 基座运行只依赖自己的 PostgreSQL。Agent、Memory、Worker、IdP、模型和文件服务无需在线。

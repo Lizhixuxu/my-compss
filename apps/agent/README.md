@@ -16,6 +16,8 @@
 
 ## 离线业务数据准备
 
+992 新增 `POST /v1/invocations` 和内部 `POST /internal/v1/usage`。非演示调用只从部署配置解析获准模型，在真实模型端点缺失或响应未确认时不返回成功。Agent 不持有用户会话或委托签名密钥。通过私有 HTTPS 反向代理部署内部接口，限制网络访问并关闭认证头、凭证和请求体日志。可信 CA 由部署者配置，禁止关闭证书校验。[Agent SQL 与恢复验证](db/main/README.md)。
+
 完整零售业务数据由独立的 [tools/data-seed](../../tools/data-seed/README.md) 生成、校验和发布，使用 `pnpm data:seed`。工具及其零售迁移、测试已移出 Agent；Agent 包和运行镜像只携带自身代码。
 
 普通分析 Runner、Dispatcher、Sandbox 控制与 Memory Tools 按后续切片接入；当前仍提供健康检查、演示查询及应用样本初始化。`AGENT_API_URL` 保留为 Web 的 HTTP 接口地址配置，Compose 内服务地址为 `http://agent:8000`。
