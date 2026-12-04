@@ -209,6 +209,18 @@ it("checks actual detail and CSV responses before and after each grant transacti
     expect((await read(s.credential)).status).toBe(401);
     expect((await exp(s.credential)).status).toBe(401);
     const token = s.accountant.token;
+    const adminCsv = await request(s.admin.token, s.tenantB, s.control, "export");
+    expect(adminCsv.status).toBe(200);
+    expect(await adminCsv.text()).toContain(c);
+    for (const [user, tenant, application] of [
+      [s.admin.token, s.tenantA, s.appA],
+      [token, s.tenantA, s.appA],
+      [token, s.tenantB, s.control],
+    ]) {
+      const denied = await request(user, tenant, application, "export");
+      expect(denied.status).toBe(403);
+      expect(await denied.text()).not.toContain("sample-");
+    }
     const csv = await exp(token);
     expect(csv.status).toBe(200);
     const content = await csv.text();

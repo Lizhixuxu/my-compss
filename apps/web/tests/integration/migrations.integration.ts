@@ -227,6 +227,27 @@ it("restores representative data and permissions into a new database, then inval
   }
 }, 30000);
 
+it("accepts known legacy CRLF ledgers for native and SQL upgrades and refuses other hashes", async () => {
+  for (const mode of ["native", "sql"]) {
+    const url = await target("legacy_" + mode);
+    await migrate({ url, to: "0002_readable_routes" });
+    const client = await connectManaged(url);
+    try {
+      await client.query(
+        "UPDATE web_meta.migration_source SET sha256=repeat('0',64) WHERE revision='0001_web_foundation'",
+      );
+      await expect(migrate({ url, mode })).rejects.toThrow(/checksum/);
+      await client.query(`UPDATE web_meta.migration_source SET sha256=CASE revision
+        WHEN '0001_web_foundation' THEN '421b8fd8e5d9640606714b12dbecb0edb9039690d96fe88e806b6cbce8cd012d'
+        WHEN '0002_readable_routes' THEN '37da98db2cf6d9d0730d1aaac35e00c26f76cae441229a28cbec5dfc8e208dd7' END`);
+      expect(await migrate({ url, mode })).toBe("applied");
+      expect(await migrate({ url, mode })).toBe("already_applied");
+    } finally {
+      await client.end();
+    }
+  }
+}, 30000);
+
 it("upgrades v1 through native and incremental SQL while retaining IDs and enforcing scoped slugs", async () => {
   const urls = [await target("upgrade_native"), await target("upgrade_sql")];
   for (const [index, url] of urls.entries()) {

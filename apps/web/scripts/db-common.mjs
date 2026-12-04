@@ -13,6 +13,23 @@ export const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 export const literal = (value) => `'${String(value).replaceAll("'", "''")}'`;
 export const identifier = (value) => `"${String(value).replaceAll('"', '""')}"`;
 
+// Older native installs recorded the checkout bytes. Pin each alias to its LF source.
+const legacyCrlf = new Map([
+  [
+    "3d9c4e530c5416ceb3d89273ab32145912d379637f7b8b2076dab5163c25956f",
+    "421b8fd8e5d9640606714b12dbecb0edb9039690d96fe88e806b6cbce8cd012d",
+  ],
+  [
+    "51566f95c5614a60cac4b24735928a7451b0aa98f7ace723d0503175407d4133",
+    "37da98db2cf6d9d0730d1aaac35e00c26f76cae441229a28cbec5dfc8e208dd7",
+  ],
+]);
+
+export function acceptedChecksums(source) {
+  const legacy = revisions.slice(0, 2).includes(source.id) && legacyCrlf.get(source.sha256);
+  return legacy ? [source.sha256, legacy] : [source.sha256];
+}
+
 export async function loadRevision(id = revision) {
   if (!revisions.includes(id)) throw new Error("Unknown migration revision");
   const path = new URL(`migrations/${id}.sql`, databaseRoot);
@@ -135,7 +152,7 @@ export async function inspectVersion(client) {
     if (
       ledger[i].name !== source.id ||
       sources[i].revision !== source.id ||
-      sources[i].sha256 !== source.sha256
+      !acceptedChecksums(source).includes(sources[i].sha256)
     )
       throw new Error("Migration history or source checksum mismatch");
   }

@@ -5,7 +5,7 @@ SELECT pg_advisory_xact_lock(995001::bigint);
 DO $$ BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_database WHERE datname=current_database() AND shobj_description(oid,'pg_database')='compass:web/main') OR
  (SELECT array_agg(name::text ORDER BY id) FROM web_meta.pgmigrations) IS DISTINCT FROM ARRAY['0001_web_foundation','0002_readable_routes']
- OR (SELECT count(*) FROM web_meta.migration_source) <> 2 OR NOT (EXISTS (SELECT 1 FROM web_meta.migration_source WHERE revision='0001_web_foundation' AND sha256='3d9c4e530c5416ceb3d89273ab32145912d379637f7b8b2076dab5163c25956f') AND EXISTS (SELECT 1 FROM web_meta.migration_source WHERE revision='0002_readable_routes' AND sha256='51566f95c5614a60cac4b24735928a7451b0aa98f7ace723d0503175407d4133')) THEN RAISE EXCEPTION 'Unexpected database or revision'; END IF;
+ OR (SELECT count(*) FROM web_meta.migration_source) <> 2 OR NOT (EXISTS (SELECT 1 FROM web_meta.migration_source WHERE revision='0001_web_foundation' AND sha256 IN ('3d9c4e530c5416ceb3d89273ab32145912d379637f7b8b2076dab5163c25956f','421b8fd8e5d9640606714b12dbecb0edb9039690d96fe88e806b6cbce8cd012d')) AND EXISTS (SELECT 1 FROM web_meta.migration_source WHERE revision='0002_readable_routes' AND sha256 IN ('51566f95c5614a60cac4b24735928a7451b0aa98f7ace723d0503175407d4133','37da98db2cf6d9d0730d1aaac35e00c26f76cae441229a28cbec5dfc8e208dd7'))) THEN RAISE EXCEPTION 'Unexpected database or revision'; END IF;
 END $$;
 CREATE TABLE web.application (
   id uuid PRIMARY KEY,

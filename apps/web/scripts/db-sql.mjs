@@ -1,6 +1,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import {
+  acceptedChecksums,
   databaseRoot,
   revision,
   revisions,
@@ -67,7 +68,7 @@ export async function generateSql() {
     .slice(0, 2)
     .map(
       (item) =>
-        `EXISTS (SELECT 1 FROM web_meta.migration_source WHERE revision=${literal(item.id)} AND sha256=${literal(item.sha256)})`,
+        `EXISTS (SELECT 1 FROM web_meta.migration_source WHERE revision=${literal(item.id)} AND sha256 IN (${acceptedChecksums(item).map(literal).join(",")}))`,
     )
     .join(" AND ");
   const increment = `-- Generated for web/main, Feature 992. PostgreSQL 17.
