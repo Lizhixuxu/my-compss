@@ -1,18 +1,19 @@
 import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 
+export function pnpmCommand(args) {
+  const cli = process.platform === "win32" && process.env.npm_execpath;
+  return cli ? [process.execPath, [cli, ...args]] : ["pnpm", args];
+}
+
 // pnpm owns workspace discovery, including custom globs and excluded directories.
 export function workspacePackages(root) {
-  const cli = process.env.npm_execpath;
-  const result = spawnSync(
-    cli ? process.execPath : "pnpm",
-    [...(cli ? [cli] : []), "--recursive", "list", "--depth", "-1", "--json"],
-    {
-      cwd: root,
-      encoding: "utf8",
-      timeout: 15000,
-    },
-  );
+  const [command, args] = pnpmCommand(["--recursive", "list", "--depth", "-1", "--json"]);
+  const result = spawnSync(command, args, {
+    cwd: root,
+    encoding: "utf8",
+    timeout: 15000,
+  });
   if (result.status !== 0)
     throw new Error(
       "Cannot discover workspace packages; run pnpm install and check pnpm-workspace.yaml.",

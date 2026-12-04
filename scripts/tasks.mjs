@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { resolveWorkspaceFilters, workspacePackages } from "./workspace-filters.mjs";
+import { pnpmCommand, resolveWorkspaceFilters, workspacePackages } from "./workspace-filters.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let args;
@@ -30,12 +30,8 @@ if (runtime && existsSync(path.join(root, ".env"))) {
   process.loadEnvFile(path.join(root, ".env"));
 }
 function version(command, optional = false) {
-  const viaNode = command === "pnpm" && process.env.npm_execpath;
-  const result = spawnSync(
-    viaNode ? process.execPath : command,
-    viaNode ? [viaNode, "--version"] : ["--version"],
-    { encoding: "utf8" },
-  );
+  const [bin, args] = command === "pnpm" ? pnpmCommand(["--version"]) : [command, ["--version"]];
+  const result = spawnSync(bin, args, { encoding: "utf8" });
   if (result.status !== 0) {
     if (optional) return "unavailable";
     throw new Error(`Missing tool: ${command}`);
@@ -75,14 +71,13 @@ if (interactive && !taskArgs.some((arg) => arg.startsWith("--dry"))) {
   else if (taskArgs.length === 2) selector = taskArgs[1].match(/^(?:--filter=|-F=?)(.+)$/)?.[1];
   if (!selector || !workspacePackages(root).some((pkg) => pkg.name === selector))
     throw new Error("Interactive tasks require exactly one explicit workspace filter.");
-  command = "pnpm";
-  forwarded = [
+  [command, forwarded] = pnpmCommand([
     "--filter",
     selector,
     "run",
     task,
     ...(separator < 0 ? [] : args.slice(separator + 1)),
-  ];
+  ]);
 }
 if (process.platform === "win32" && command === turbo) {
   forwarded = [turbo, ...forwarded];
