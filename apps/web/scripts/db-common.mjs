@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 
-export const revisions = ["0001_web_foundation", "0002_readable_routes"];
+export const revisions = ["0001_web_foundation", "0002_readable_routes", "0003_application_access"];
 export const revision = revisions.at(-1);
 export const databaseRoot = new URL("../db/main/", import.meta.url);
 export const migrationDirectory = fileURLToPath(new URL("migrations/", databaseRoot));
@@ -17,7 +17,7 @@ export async function loadRevision(id = revision) {
   if (!revisions.includes(id)) throw new Error("Unknown migration revision");
   const path = new URL(`migrations/${id}.sql`, databaseRoot);
   const bytes = await readFile(path);
-  const text = bytes.toString("utf8");
+  const text = bytes.toString("utf8").replaceAll("\r\n", "\n");
   const segments = text.split(/^-- (?:Up|Down) Migration\s*$/m);
   if (
     segments.length !== 3 ||
@@ -25,7 +25,7 @@ export async function loadRevision(id = revision) {
     !text.includes("-- Down Migration")
   )
     throw new Error("Invalid migration markers");
-  return { id, path: fileURLToPath(path), sha256: hash(bytes), up: segments[1].trim() };
+  return { id, path: fileURLToPath(path), sha256: hash(text), up: segments[1].trim() };
 }
 
 export function connectionUrl(name) {
@@ -101,7 +101,16 @@ export async function inspectVersion(client) {
     )
       return "empty";
   }
+  const { rows: ledger } = await client.query("SELECT name FROM web_meta.pgmigrations ORDER BY id");
   const expected = [
+    ...(ledger.length >= 3
+      ? [
+          "application",
+          "application_credential",
+          "application_model_grant",
+          "application_member_grant",
+        ]
+      : []),
     "app_user",
     "audit_event",
     "notification",
@@ -116,7 +125,6 @@ export async function inspectVersion(client) {
     .sort();
   if (JSON.stringify(names) !== JSON.stringify(expected))
     throw new Error("Unknown database objects; refusing migration");
-  const { rows: ledger } = await client.query("SELECT name FROM web_meta.pgmigrations ORDER BY id");
   const { rows: sources } = await client.query(
     "SELECT revision,sha256 FROM web_meta.migration_source ORDER BY revision",
   );

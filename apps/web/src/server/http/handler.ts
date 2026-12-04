@@ -11,6 +11,7 @@ import {
 import { PAGE_CATALOG } from "../../lib/page-catalog";
 import { authentication, execute, type WebUseCases } from "../composition";
 import { reject } from "../platform/errors";
+import { delegate, fetchUsage, targetSchema, usageCsv } from "../modules/usage/public";
 import {
   tokenFromCookie,
   csrfToken,
@@ -91,6 +92,37 @@ async function dispatchWebRequest(request: Request): Promise<Response> {
     }
     if (writing) requireCsrf(request, token);
     const input = writing ? await readJson(request) : undefined;
+    if (
+      path.length === 6 &&
+      path[0] === "tenants" &&
+      path[2] === "applications" &&
+      path[4] === "usage"
+    ) {
+      empty.parse(query);
+      const exportRequest = path[5] === "export" && method === "POST";
+      if (!exportRequest && method !== "GET") reject("not_found");
+      if (exportRequest) empty.parse(input);
+      const target = targetSchema.parse({
+        tenantId: path[1],
+        applicationId: path[3],
+        ...(exportRequest
+          ? { action: "usage.export" }
+          : { action: "usage.read", recordId: path[5] }),
+      });
+      const session = await execute(token, "query", async ({ queries }) =>
+        delegate((await queries.session(token)).sessionId, target),
+      );
+      const rows = await fetchUsage(target, session.value);
+      if (!exportRequest) return jsonResponse(rows[0], session.viewRevision);
+      return new Response(usageCsv(rows), {
+        headers: {
+          ...privateHeaders,
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": 'attachment; filename="usage.csv"',
+          "X-Compass-View-Revision": session.viewRevision,
+        },
+      });
+    }
     const run = async (
       work: (services: WebUseCases) => Promise<unknown>,
       schema?: z.ZodType,

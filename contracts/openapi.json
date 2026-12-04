@@ -58,6 +58,46 @@
         "title": "DemoOverview",
         "type": "object"
       },
+      "ExportTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "usage.export",
+            "title": "Action",
+            "type": "string"
+          },
+          "applicationId": {
+            "format": "uuid",
+            "title": "Applicationid",
+            "type": "string"
+          },
+          "tenantId": {
+            "format": "uuid",
+            "title": "Tenantid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenantId",
+          "applicationId",
+          "action"
+        ],
+        "title": "ExportTarget",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
       "Health": {
         "additionalProperties": false,
         "properties": {
@@ -75,6 +115,215 @@
           }
         },
         "title": "Health",
+        "type": "object"
+      },
+      "Invocation": {
+        "additionalProperties": false,
+        "properties": {
+          "input": {
+            "maxLength": 32768,
+            "minLength": 1,
+            "title": "Input",
+            "type": "string"
+          },
+          "modelId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Modelid",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "modelId",
+          "title",
+          "input"
+        ],
+        "title": "Invocation",
+        "type": "object"
+      },
+      "InvocationResult": {
+        "additionalProperties": false,
+        "properties": {
+          "modelId": {
+            "title": "Modelid",
+            "type": "string"
+          },
+          "requestId": {
+            "format": "uuid",
+            "title": "Requestid",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requestId",
+          "modelId",
+          "text"
+        ],
+        "title": "InvocationResult",
+        "type": "object"
+      },
+      "JsonValue": {},
+      "ReadTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "usage.read",
+            "title": "Action",
+            "type": "string"
+          },
+          "applicationId": {
+            "format": "uuid",
+            "title": "Applicationid",
+            "type": "string"
+          },
+          "recordId": {
+            "format": "uuid",
+            "title": "Recordid",
+            "type": "string"
+          },
+          "tenantId": {
+            "format": "uuid",
+            "title": "Tenantid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenantId",
+          "applicationId",
+          "action",
+          "recordId"
+        ],
+        "title": "ReadTarget",
+        "type": "object"
+      },
+      "UsageQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "proof": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Proof",
+            "type": "string"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadTarget"
+              },
+              {
+                "$ref": "#/components/schemas/ExportTarget"
+              }
+            ],
+            "title": "Target"
+          }
+        },
+        "required": [
+          "target",
+          "proof"
+        ],
+        "title": "UsageQuery",
+        "type": "object"
+      },
+      "UsageRow": {
+        "additionalProperties": false,
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "title": "Applicationid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "modelId": {
+            "title": "Modelid",
+            "type": "string"
+          },
+          "rawUsage": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rawusage"
+          },
+          "tenantId": {
+            "format": "uuid",
+            "title": "Tenantid",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenantId",
+          "applicationId",
+          "id",
+          "modelId",
+          "title",
+          "rawUsage"
+        ],
+        "title": "UsageRow",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
         "type": "object"
       }
     }
@@ -102,6 +351,66 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/internal/v1/usage": {
+      "post": {
+        "operationId": "query_usage",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsageQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UsageRow"
+                  },
+                  "title": "Response Query Usage",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Query Usage"
       }
     },
     "/readyz": {
@@ -138,6 +447,62 @@
           }
         },
         "summary": "Demo Overview"
+      }
+    },
+    "/v1/invocations": {
+      "post": {
+        "operationId": "invoke_application",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Invocation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvocationResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Invoke"
       }
     }
   }

@@ -1,15 +1,53 @@
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from compass_agent.database import DemoSale, get_engine, get_session
+from compass_agent.invocations import reconcile_loop, router
 from compass_agent.schemas import DemoOverview, Health
 from compass_agent.settings import get_settings
 
-app = FastAPI(title="Compass Agent", version="0.1.0", description="Commerce analysis scaffold")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    task = asyncio.create_task(reconcile_loop())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+
+
+app = FastAPI(
+    title="Compass Agent",
+    version="0.1.0",
+    description="Commerce analysis scaffold",
+    lifespan=lifespan,
+)
+app.include_router(router)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+    return JSONResponse(
+        {"detail": "Invalid request"}, status_code=422, headers={"Cache-Control": "no-store"}
+    )
+
+
+@app.middleware("http")
+async def private_usage(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path in {"/v1/invocations", "/internal/v1/usage"}:
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @app.get("/healthz", response_model=Health, operation_id="health")

@@ -55,7 +55,7 @@ beforeAll(async () => {
   await owner.connect();
   await owner.query("SET ROLE compass_web_owner");
   await owner.query(
-    "TRUNCATE web.notification,web.audit_event,web.workspace_member,web.tenant_member,web.workspace,web.tenant,web.web_session,web.app_user",
+    "TRUNCATE web.application_credential,web.application_model_grant,web.application_member_grant,web.application,web.notification,web.audit_event,web.workspace_member,web.tenant_member,web.workspace,web.tenant,web.web_session,web.app_user",
   );
   const encoded = await encodePassword(password);
   for (const [n, name] of [

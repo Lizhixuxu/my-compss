@@ -3,11 +3,16 @@ import { realpathSync } from "node:fs";
 
 // pnpm owns workspace discovery, including custom globs and excluded directories.
 export function workspacePackages(root) {
-  const result = spawnSync("pnpm", ["--recursive", "list", "--depth", "-1", "--json"], {
-    cwd: root,
-    encoding: "utf8",
-    timeout: 15000,
-  });
+  const cli = process.env.npm_execpath;
+  const result = spawnSync(
+    cli ? process.execPath : "pnpm",
+    [...(cli ? [cli] : []), "--recursive", "list", "--depth", "-1", "--json"],
+    {
+      cwd: root,
+      encoding: "utf8",
+      timeout: 15000,
+    },
+  );
   if (result.status !== 0)
     throw new Error(
       "Cannot discover workspace packages; run pnpm install and check pnpm-workspace.yaml.",

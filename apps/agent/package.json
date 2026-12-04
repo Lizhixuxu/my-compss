@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "db:sql": "uv run --locked python -m compass_agent.db_delivery generate",
+    "db:sql:check": "uv run --locked python -m compass_agent.db_delivery check",
+    "db:apply-sql": "uv run --locked python -m compass_agent.db_delivery apply",
     "dev": "uv run --locked --package compass-agent uvicorn compass_agent.main:app --host 127.0.0.1 --port 8000 --reload",
     "build": "uv build --package compass-agent --out-dir dist",
     "lint": "uv run --locked ruff check . && uv run --locked ruff format --check .",

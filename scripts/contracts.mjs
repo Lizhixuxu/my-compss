@@ -20,9 +20,8 @@ try {
     "scripts/export-contracts.py",
     temp,
   ]);
-  run("pnpm", [
-    "exec",
-    "openapi-typescript",
+  run(process.execPath, [
+    path.join(root, "node_modules/openapi-typescript/bin/cli.js"),
     path.join(temp, "openapi.json"),
     "-o",
     path.join(temp, "api.ts"),

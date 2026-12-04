@@ -136,9 +136,10 @@ export async function ready() {
       "SELECT name FROM web_meta.pgmigrations ORDER BY id",
     );
     if (
-      rows.length !== 2 ||
+      rows.length !== 3 ||
       rows[0].name !== "0001_web_foundation" ||
-      rows[1].name !== "0002_readable_routes"
+      rows[1].name !== "0002_readable_routes" ||
+      rows[2].name !== "0003_application_access"
     )
       throw new ApplicationError("unavailable", "数据库版本不可用。");
     return { status: "ready" as const };

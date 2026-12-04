@@ -1,0 +1,14 @@
+{
+  "engine": "PostgreSQL 17",
+  "feature": 992,
+  "owner": "agent/main",
+  "sha256": {
+    "bootstrap.sql": "6aa3dba44054dfb355171dc57487ba7773eceb019f25d84e0c90ba28011ae895",
+    "upgrades/0001__0002_usage.sql": "44349dd8116fdee6289efd86d38597de2950415fbc775504617d2fdc3ce463db"
+  },
+  "sources": {
+    "0001_demo_fixture.py": "9513f1fcaa4a4f65d43e3942745c4e794dab30b10425d31be26c427dc379d1ac",
+    "0002_usage.py": "7bfbffa027ebf8eef46fb6aa2207b1a64fae9d59aec65ef34ba32a820f996a72"
+  },
+  "to": "0002_usage"
+}

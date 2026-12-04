@@ -33,15 +33,21 @@ export async function migrate({ mode = "native", from, to = revision, url } = {}
       if (mode === "sql") {
         // A known empty native ledger can remain after an interrupted first migration.
         // SQL bootstrap deliberately requires a wholly empty target; retry that target natively.
-        await client.query(
-          await readFile(
-            new URL(
-              `sql/${current === "empty" && to === revision ? "bootstrap.sql" : `upgrades/${current}__${to}.sql`}`,
-              databaseRoot,
-            ),
-            "utf8",
-          ),
-        );
+        const steps =
+          current === "empty" && to === revision
+            ? ["bootstrap.sql"]
+            : revisions
+                .slice(revisions.indexOf(current) + 1, revisions.indexOf(to) + 1)
+                .map(
+                  (id) =>
+                    "upgrades/" +
+                    (revisions[revisions.indexOf(id) - 1] ?? "empty") +
+                    "__" +
+                    id +
+                    ".sql",
+                );
+        for (const step of steps)
+          await client.query(await readFile(new URL(`sql/${step}`, databaseRoot), "utf8"));
       } else {
         await runner({
           dbClient: client,

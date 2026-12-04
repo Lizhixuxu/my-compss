@@ -1,9 +1,9 @@
 {
   "owner": "web",
   "databaseKey": "main",
-  "feature": "995",
+  "feature": "992",
   "from": "empty",
-  "to": "0002_readable_routes",
+  "to": "0003_application_access",
   "engine": "PostgreSQL 17",
   "tool": "node-pg-migrate 9.0.0",
   "sourceRevision": "working-tree; fixed by source SHA-256",
@@ -15,13 +15,17 @@
     {
       "source": "migrations/0002_readable_routes.sql",
       "sha256": "51566f95c5614a60cac4b24735928a7451b0aa98f7ace723d0503175407d4133"
+    },
+    {
+      "source": "migrations/0003_application_access.sql",
+      "sha256": "125cb9520ce69c65c1fd3dc861417c82b923fbb007958c5d2edef6f57d685f98"
     }
   ],
   "bootstrap": "sql/bootstrap.sql",
-  "bootstrapSha256": "e502d7f524c7e684c17bf8ec58b8f2c877dabd6bd44ec351ddcbf77b370739ee",
-  "incremental": "sql/upgrades/0001_web_foundation__0002_readable_routes.sql",
+  "bootstrapSha256": "8cdba5e83396135e52964c6c055babb62a48aacc864409bc94ec3e596d5f812c",
+  "incremental": "sql/upgrades/0002_readable_routes__0003_application_access.sql",
   "generate": "pnpm db:sql -F web",
-  "apply": "pnpm db:apply-sql -F web -- --from empty --to 0002_readable_routes",
+  "apply": "pnpm db:apply-sql -F web -- --from empty --to 0003_application_access",
   "prerequisites": "Provisioned owned empty web/main database, owner/migrator/runtime roles; managed target checks and lock",
   "transaction": "single transaction",
   "dataImpact": "Creates Web schema and stable tenant/workspace slugs; no users or new business rows",

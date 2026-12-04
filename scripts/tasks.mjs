@@ -2,6 +2,7 @@ import { spawnSync, spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { createRequire } from "node:module";
 import { resolveWorkspaceFilters, workspacePackages } from "./workspace-filters.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -29,14 +30,22 @@ if (runtime && existsSync(path.join(root, ".env"))) {
   process.loadEnvFile(path.join(root, ".env"));
 }
 function version(command, optional = false) {
-  const result = spawnSync(command, ["--version"], { encoding: "utf8" });
+  const viaNode = command === "pnpm" && process.env.npm_execpath;
+  const result = spawnSync(
+    viaNode ? process.execPath : command,
+    viaNode ? [viaNode, "--version"] : ["--version"],
+    { encoding: "utf8" },
+  );
   if (result.status !== 0) {
     if (optional) return "unavailable";
     throw new Error(`Missing tool: ${command}`);
   }
   return result.stdout.trim();
 }
-const turbo = path.join(root, "node_modules/.bin/turbo");
+const turbo =
+  process.platform === "win32"
+    ? createRequire(import.meta.url).resolve("turbo/bin/turbo")
+    : path.join(root, "node_modules/.bin/turbo");
 if (!existsSync(turbo)) throw new Error("Run pnpm install --frozen-lockfile before tasks");
 const env = { ...process.env };
 // Runtime tasks are uncached. Missing Python tools must not block a Node-only task.
@@ -74,6 +83,10 @@ if (interactive && !taskArgs.some((arg) => arg.startsWith("--dry"))) {
     task,
     ...(separator < 0 ? [] : args.slice(separator + 1)),
   ];
+}
+if (process.platform === "win32" && command === turbo) {
+  forwarded = [turbo, ...forwarded];
+  command = process.execPath;
 }
 const child = spawn(command, forwarded, { cwd: root, stdio: "inherit", env });
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => child.kill(signal));

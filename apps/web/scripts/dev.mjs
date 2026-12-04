@@ -18,6 +18,7 @@ function lsof(args) {
     return execFileSync("lsof", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   } catch (error) {
     if (error.status === 1) return "";
+    if (error.code === "ENOENT") return ""; // lsof not found on Windows
     throw error;
   }
 }
@@ -29,16 +30,20 @@ const pids = new Set(
     .map(Number),
 );
 // Next also locks its output directory, even when the old instance uses another port.
-for (const line of execFileSync("ps", ["-axo", "pid=,comm="], { encoding: "utf8" }).split("\n")) {
-  const match = line.trim().match(/^(\d+)\s+.*next-server/);
-  if (!match) continue;
-  const pid = Number(match[1]);
-  if (
-    lsof(["-a", "-p", String(pid), "-d", "cwd", "-Fn"])
-      .split("\n")
-      .includes(`n${directory}`)
-  )
-    pids.add(pid);
+try {
+  for (const line of execFileSync("ps", ["-axo", "pid=,comm="], { encoding: "utf8" }).split("\n")) {
+    const match = line.trim().match(/^(\d+)\s+.*next-server/);
+    if (!match) continue;
+    const pid = Number(match[1]);
+    if (
+      lsof(["-a", "-p", String(pid), "-d", "cwd", "-Fn"])
+        .split("\n")
+        .includes(`n${directory}`)
+    )
+      pids.add(pid);
+  }
+} catch (error) {
+  if (error.code !== "ENOENT") throw error; // ps not found on Windows, skip
 }
 function alive(pid) {
   try {
