@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const config: NextConfig = {
-  devIndicators: false,
+  devIndicators: { position: "bottom-right" },
   output: "standalone",
   outputFileTracingRoot: root,
   turbopack: { root },
